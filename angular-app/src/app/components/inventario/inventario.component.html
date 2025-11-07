@@ -1,0 +1,155 @@
+<div class="inventario-container">
+  <div class="header">
+    <div>
+      <h1>📦 Inventario</h1>
+      <div class="version-badge">Actualización automática cada 3 segundos</div>
+    </div>
+    <div class="header-controls">
+      <select [(ngModel)]="inventarioSeleccionado" (change)="onInventarioChange()" class="inventario-select">
+        <option value="">Todos los inventarios</option>
+        <option *ngFor="let inv of inventarios" [value]="inv.id">{{ inv.nombre }}</option>
+      </select>
+      <div class="search-box">
+        <input type="text" [(ngModel)]="searchTerm" placeholder="🔍 Buscar por EPC o lector..." class="search-input">
+      </div>
+    </div>
+  </div>
+
+  <!-- Estadísticas rápidas -->
+  <div class="stats-grid" *ngIf="!loading">
+    <div class="stat-card">
+      <div class="stat-value">{{ tags.length }}</div>
+      <div class="stat-label">Total Tags</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ filteredTags.length }}</div>
+      <div class="stat-label">Filtrados</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ uniqueLectores }}</div>
+      <div class="stat-label">Lectores Activos</div>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="!loading">
+    <div class="table-header">
+      <h3>Tags Detectados</h3>
+      <div class="refresh-indicator">
+        <span class="pulse-dot"></span>
+        Actualizando...
+      </div>
+    </div>
+    
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>EPC</th>
+            <th>Lector</th>
+            <th>Antena</th>
+            <th>Lecturas</th>
+            <th>Primera Detección</th>
+            <th>Última Detección</th>
+            <th>RSSI</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let tag of filteredTags" class="tag-row">
+            <td><strong class="epc-code">{{ tag.epc }}</strong></td>
+            <td><span class="badge badge-success">{{ tag.lector || '-' }}</span></td>
+            <td><span class="badge badge-info">Antena {{ tag.antena || '-' }}</span></td>
+            <td><span class="badge badge-warning">{{ tag.lecturas || 0 }}</span></td>
+            <td>{{ formatDate(tag.primera_vez) }}</td>
+            <td><strong>{{ formatDate(tag.ultima_vez) }}</strong></td>
+            <td>
+              <span class="rssi-badge" [class]="getRssiClass(tag.rssi)">
+                {{ tag.rssi ? tag.rssi.toFixed(1) + ' dBm' : '-' }}
+              </span>
+            </td>
+            <td>
+              <span class="badge" [class.badge-success]="!tag.perdido" [class.badge-danger]="tag.perdido">
+                {{ tag.perdido ? '⚠️ Perdido' : '✓ Activo' }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="filteredTags.length === 0 && tags.length === 0">
+            <td colspan="8" class="empty-state">
+              <div class="empty-icon">📭</div>
+              <p>No hay tags detectados aún</p>
+              <p class="empty-hint">Asegúrate de que el lector esté configurado y activo, y que haya tags cerca del lector</p>
+            </td>
+          </tr>
+          <tr *ngIf="filteredTags.length === 0 && tags.length > 0">
+            <td colspan="8" class="empty-state">
+              <p>No se encontraron tags que coincidan con "{{ searchTerm }}"</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <div class="summary">
+      <p>Mostrando <strong>{{ filteredTags.length }}</strong> de <strong>{{ tags.length }}</strong> tags</p>
+      <p class="last-update">Última actualización: {{ lastUpdate | date:'HH:mm:ss' }}</p>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Cargando inventario...</p>
+  </div>
+
+  <!-- Modal para configurar tiempo de pérdida -->
+  <div *ngIf="showTiempoPerdidoModal" class="modal-overlay" (click)="cerrarTiempoPerdidoModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>⚙️ Configurar Tiempo de Pérdida</h2>
+        <button class="modal-close" (click)="cerrarTiempoPerdidoModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-description">
+          Configura el tiempo (en minutos) después del cual un tag se marcará como "perdido" si no se detecta.
+        </p>
+        <div class="form-group">
+          <label for="minutos">Tiempo sin detectar (minutos):</label>
+          <input 
+            type="number" 
+            id="minutos" 
+            [(ngModel)]="minutosTiempoPerdido" 
+            min="1" 
+            max="1440" 
+            class="form-input"
+            placeholder="Ej: 30"
+          >
+          <small class="form-hint">Valor recomendado: 30-60 minutos</small>
+        </div>
+        <div class="modal-info" *ngIf="inventarioParaConfigurar">
+          <p><strong>Inventario:</strong> {{ inventarioParaConfigurar.nombre }}</p>
+          <p><strong>Configuración actual:</strong> {{ inventarioParaConfigurar.tiempo_perdido_minutos || 30 }} minutos</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="cerrarTiempoPerdidoModal()">Cancelar</button>
+        <button class="btn btn-primary" (click)="guardarTiempoPerdido()">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón flotante para configurar inventarios -->
+  <div class="inventarios-config" *ngIf="inventarios.length > 0">
+    <h3>⚙️ Configuración de Inventarios</h3>
+    <div class="inventarios-list">
+      <div *ngFor="let inv of inventarios" class="inventario-item">
+        <div class="inventario-info">
+          <strong>{{ inv.nombre }}</strong>
+          <span class="tiempo-actual">Tiempo pérdida: {{ inv.tiempo_perdido_minutos || 30 }} min</span>
+        </div>
+        <button class="btn btn-sm btn-primary" (click)="abrirTiempoPerdidoModal(inv)">
+          Configurar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

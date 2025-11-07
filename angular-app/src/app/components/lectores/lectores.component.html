@@ -1,0 +1,221 @@
+<div class="lectores-container">
+  <div class="header">
+    <div>
+      <h1>Configuración de Lectores RFID</h1>
+      <div class="version-badge">Versión: 2025-11-05 17:30 - Con botón Configurar mejorado</div>
+    </div>
+    <button class="btn btn-primary" (click)="toggleForm()">
+      {{ showForm ? 'Cancelar' : '+ Agregar Lector' }}
+    </button>
+  </div>
+
+  <!-- Mensaje de estado -->
+  <div *ngIf="message" [class]="'message message-' + messageType">
+    {{ message }}
+  </div>
+
+  <!-- Formulario para agregar lector -->
+  <div class="card" *ngIf="showForm">
+    <h3>Agregar Nuevo Lector</h3>
+    <form (ngSubmit)="conectarLector()" class="lector-form">
+      <div class="form-group">
+        <label for="ip">IP del Lector *</label>
+        <input 
+          type="text" 
+          id="ip" 
+          [(ngModel)]="nuevoLector.ip" 
+          name="ip"
+          placeholder="192.168.0.108" 
+          class="form-input"
+          required>
+      </div>
+      
+      <div class="form-group">
+        <label for="nombre">Nombre del Lector</label>
+        <input 
+          type="text" 
+          id="nombre" 
+          [(ngModel)]="nuevoLector.nombre" 
+          name="nombre"
+          placeholder="Lector Principal (opcional)" 
+          class="form-input">
+      </div>
+      
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success">Conectar Lector</button>
+        <button type="button" class="btn btn-secondary" (click)="toggleForm()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Lista de lectores -->
+  <div class="card" *ngIf="!loading">
+    <h3>Lectores Configurados</h3>
+    
+    <!-- Alerta para lectores sin configurar -->
+    <div *ngIf="lectores.length > 0 && hayLectoresSinConfigurar()" 
+         class="alert alert-warning">
+      <strong>⚠️ Atención:</strong> Hay lectores sin configurar o inactivos. 
+      Haz clic en <strong>"⚙️ Configurar"</strong> para activarlos y comenzar a procesar lecturas.
+    </div>
+    
+    <table class="table" *ngIf="lectores.length > 0">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>IP</th>
+          <th>Estado</th>
+          <th>Tipo</th>
+          <th>Inventario</th>
+          <th>Activo</th>
+          <th>Tags Detectados</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let lector of lectores" [class]="(!lector.tipo || !lector.activo) ? 'warning-row' : ''">
+          <td><strong>{{ lector.nombre }}</strong></td>
+          <td>{{ lector.ip }}</td>
+          <td>
+            <span [class]="'badge ' + getEstadoClass(lector.estado)">
+              {{ lector.estado }}
+            </span>
+          </td>
+          <td>
+            <span *ngIf="lector.tipo" class="badge badge-info">
+              {{ getTipoLabel(lector.tipo) }}
+            </span>
+            <span *ngIf="!lector.tipo" class="badge badge-warning" style="font-weight: bold;">
+              ⚠️ Sin configurar
+            </span>
+          </td>
+          <td>
+            <span *ngIf="lector.inventarioId">
+              {{ getInventarioNombre(lector.inventarioId) }}
+            </span>
+            <span *ngIf="!lector.inventarioId">-</span>
+          </td>
+          <td>
+            <span [class]="'badge ' + (lector.activo ? 'badge-success' : 'badge-danger')" style="font-weight: bold;">
+              {{ lector.activo ? '✓ Activo' : '✗ Inactivo' }}
+            </span>
+          </td>
+          <td>{{ lector.tagsDetectados }}</td>
+          <td>
+            <button 
+              *ngIf="!lector.tipo || !lector.activo"
+              class="btn btn-warning btn-sm" 
+              (click)="abrirConfiguracion(lector)"
+              style="margin-right: 5px; font-weight: bold;">
+              ⚙️ Configurar
+            </button>
+            <button 
+              *ngIf="lector.tipo && lector.activo"
+              class="btn btn-primary btn-sm" 
+              (click)="abrirConfiguracion(lector)"
+              style="margin-right: 5px;">
+              ⚙️ Editar
+            </button>
+            <button 
+              class="btn btn-danger btn-sm" 
+              (click)="desconectarLector(lector.ip)"
+              [disabled]="lector.estado === 'Desconectado'">
+              Desconectar
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <div *ngIf="lectores.length === 0" class="empty-state">
+      <p>No hay lectores configurados. Agrega uno usando el botón "+ Agregar Lector"</p>
+    </div>
+  </div>
+
+  <!-- Modal de configuración -->
+  <div class="modal-overlay" *ngIf="showConfigForm" (click)="cerrarConfiguracion()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Configurar Lector: {{ selectedLector?.nombre }}</h3>
+        <button class="btn-close" (click)="cerrarConfiguracion()">&times;</button>
+      </div>
+      
+      <div class="modal-body">
+        <form (ngSubmit)="guardarConfiguracion()">
+          <div class="form-group">
+            <label for="tipo">Tipo de Lector *</label>
+            <select 
+              id="tipo" 
+              [(ngModel)]="configLector.tipo" 
+              name="tipo"
+              class="form-input"
+              required>
+              <option value="">Selecciona un tipo</option>
+              <option *ngFor="let tipo of tiposLector" [value]="tipo.value">
+                {{ tipo.label }}
+              </option>
+            </select>
+          </div>
+          
+          <div class="form-group" *ngIf="requiereInventario()">
+            <label for="inventarioId">Inventario *</label>
+            <div style="display: flex; gap: 10px;">
+              <select 
+                id="inventarioId" 
+                [(ngModel)]="configLector.inventarioId" 
+                name="inventarioId"
+                class="form-input"
+                style="flex: 1;"
+                required>
+                <option value="">Selecciona un inventario</option>
+                <option *ngFor="let inv of inventarios" [value]="inv.id">
+                  {{ inv.nombre }}
+                </option>
+              </select>
+              <button type="button" class="btn btn-secondary" (click)="crearInventario()">
+                + Nuevo
+              </button>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>
+              <input 
+                type="checkbox" 
+                [(ngModel)]="configLector.activo" 
+                name="activo">
+              Activar lector para hacer lecturas
+            </label>
+            <p class="form-help">
+              El lector solo procesará lecturas cuando esté activo y configurado con un tipo.
+            </p>
+          </div>
+          
+          <div class="form-actions">
+            <button type="submit" class="btn btn-success">Guardar Configuración</button>
+            <button type="button" class="btn btn-secondary" (click)="cerrarConfiguracion()">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <p>Cargando lectores...</p>
+  </div>
+
+  <!-- Información adicional -->
+  <div class="card info-card">
+    <h4>💡 Información</h4>
+    <ul>
+      <li>Ingresa la IP del lector RFID (ejemplo: 192.168.0.108)</li>
+      <li>El nombre es opcional, si no lo especificas se usará la IP</li>
+      <li><strong>IMPORTANTE:</strong> Después de conectar, debes configurar el lector:</li>
+      <li style="margin-left: 20px;">- Selecciona el tipo: Inventario, Portal de Entrada/Salida, o Portal de Maletas</li>
+      <li style="margin-left: 20px;">- Si es Inventario, selecciona a qué inventario corresponde</li>
+      <li style="margin-left: 20px;">- Activa el lector para que comience a procesar lecturas</li>
+      <li>Los lectores solo procesarán lecturas cuando estén activos y configurados</li>
+    </ul>
+  </div>
+</div>
+

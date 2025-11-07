@@ -1,0 +1,17 @@
+<nav class="navbar">
+  <div class="navbar-container">
+    <div class="navbar-brand">
+      <h1>🏭 Warehouse Manager</h1>
+      <div class="version-info">v2025-11-05-17:30</div>
+    </div>
+    <ul class="navbar-menu">
+      <li *ngFor="let item of menuItems">
+        <a [routerLink]="item.path" routerLinkActive="active">
+          <span class="icon">{{ item.icon }}</span>
+          {{ item.label }}
+        </a>
+      </li>
+    </ul>
+  </div>
+</nav>
+

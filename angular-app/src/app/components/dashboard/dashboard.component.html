@@ -1,0 +1,71 @@
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <p>Vista general del sistema de gestión de almacén</p>
+  </div>
+
+  <div class="stats-grid" *ngIf="!loading">
+    <div class="stat-card">
+      <div class="stat-icon">📦</div>
+      <div class="stat-content">
+        <h3>{{ estadisticas.totalTags }}</h3>
+        <p>Tags Detectados</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-content">
+        <h3>{{ estadisticas.totalEntradas }}</h3>
+        <p>Entradas</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">📤</div>
+      <div class="stat-content">
+        <h3>{{ estadisticas.totalSalidas }}</h3>
+        <p>Salidas</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">📡</div>
+      <div class="stat-content">
+        <h3>{{ estadisticas.lectoresActivos }}</h3>
+        <p>Lectores Activos</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-actions" *ngIf="!loading">
+    <h2>Acciones Rápidas</h2>
+    <div class="actions-grid">
+      <a routerLink="/inventario" class="action-card">
+        <div class="action-icon">📦</div>
+        <h3>Ver Inventario</h3>
+        <p>Consulta todos los tags detectados</p>
+      </a>
+      <a routerLink="/movimientos" class="action-card">
+        <div class="action-icon">🚚</div>
+        <h3>Ver Movimientos</h3>
+        <p>Historial de entradas y salidas</p>
+      </a>
+      <a routerLink="/maletas" class="action-card">
+        <div class="action-icon">🧳</div>
+        <h3>Gestionar Maletas</h3>
+        <p>Administra el estado de maletas</p>
+      </a>
+      <a routerLink="/lectores" class="action-card">
+        <div class="action-icon">📡</div>
+        <h3>Configurar Lectores</h3>
+        <p>Gestiona lectores RFID</p>
+      </a>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <p>Cargando estadísticas...</p>
+  </div>
+</div>
+

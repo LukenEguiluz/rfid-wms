@@ -1,0 +1,54 @@
+# Archivos a ignorar en Docker build
+
+# Documentación
+*.md
+README*
+*.pdf
+
+# Archivos de desarrollo
+*.class
+*.log
+*.tmp
+
+# Directorios de build
+out/
+target/
+build/
+.classpath
+.project
+.settings/
+
+# Base de datos local
+*.db
+*.db-journal
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Git
+.git/
+.gitignore
+
+# Ejemplos y scripts
+samples/
+*.bat
+*.sh
+compile_*
+
+# JavaDoc
+documentation/
+
+# Archivos temporales
+*.swp
+*.swo
+*~
+

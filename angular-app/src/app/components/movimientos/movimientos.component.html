@@ -1,0 +1,63 @@
+<div class="movimientos-container">
+  <div class="header">
+    <h1>Movimientos</h1>
+    <div class="filters">
+      <select [(ngModel)]="filterTipo" class="filter-select">
+        <option value="">Todos</option>
+        <option value="ENTRADA">Entradas</option>
+        <option value="SALIDA">Salidas</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-mini">
+      <span class="stat-label">Total Entradas:</span>
+      <span class="stat-value badge-success">{{ totalEntradas }}</span>
+    </div>
+    <div class="stat-mini">
+      <span class="stat-label">Total Salidas:</span>
+      <span class="stat-value badge-danger">{{ totalSalidas }}</span>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="!loading">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>EPC</th>
+          <th>Lector</th>
+          <th>Antena</th>
+          <th>Inventario</th>
+          <th>Fecha</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let mov of filteredMovimientos">
+          <td>
+            <span [class]="'badge ' + (mov.tipo === 'ENTRADA' ? 'badge-success' : 'badge-danger')">
+              {{ mov.tipo }}
+            </span>
+          </td>
+          <td><strong>{{ mov.epc }}</strong></td>
+          <td>{{ mov.lector || '-' }}</td>
+          <td>{{ mov.antena || '-' }}</td>
+          <td>
+            <span class="badge badge-info" *ngIf="mov.inventario_id">{{ mov.inventario_id }}</span>
+            <span *ngIf="!mov.inventario_id">-</span>
+          </td>
+          <td>{{ mov.fecha | date:'short' }}</td>
+        </tr>
+        <tr *ngIf="filteredMovimientos.length === 0">
+          <td colspan="6" class="empty-state">No hay movimientos registrados</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    <p>Cargando movimientos...</p>
+  </div>
+</div>
+
